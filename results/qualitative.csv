@@ -1,0 +1,76 @@
+prompt,version,answer,mark
+What is the capital of Australia?,fp16,The capital of Australia is Canberra.,correct
+A shop sells pens at 3 lei each. How much do 7 pens cost? Explain.,fp16,"To determine the total cost of 7 pens sold at 3 lei each, we can follow these steps:
+
+1. Calculate the cost of one pen:
+   \[
+   \text{Cost of one pen} = 3 \text{ lei}
+   \]
+
+2. Multiply the cost of one pen by the number of pens:
+   \[
+   \text{Total cost for 7 pens} = 3 \text{ lei/pen} \times 7 \text{ pens",partly correct
+"If all cats are animals and Tom is a cat, what is Tom?",fp16,"Based on the given information that ""all cats are animals,"" we can conclude that Tom, being a cat, must also be an animal. Therefore, Tom is an animal.",correct
+Summarize in two sentences why the sky is blue.,fp16,"The sky appears blue because it reflects sunlight and scatters other colors of light from the Earth's surface. This phenomenon is known as Rayleigh scattering, which occurs when particles in the atmosphere scatter light at different angles based on their size and shape. The angle of scattering depends on the wavelength of the incoming light, leading to the characteristic color of the sky.",partly correct
+Care este capitala României și pe ce râu se află?,fp16,"Capitala de la România este Bucharest. Aceasta este cel mai importanta oraș din România, iar râul care se află într-o parte specială a capitalii este Râul Sâmbule.
+
+Râul Sâmbule este unul dintre cele mai larguri și majoritățile de râului care se află într-o parte specială a capitalii. Este o râulă de 1",partly correct
+What is the capital of Australia?,rtn_w8_g128,The capital of Australia is Canberra.,correct
+A shop sells pens at 3 lei each. How much do 7 pens cost? Explain.,rtn_w8_g128,"To determine the total cost of 7 pens sold at 3 lei each, we can follow these steps:
+
+1. **Identify the price per pen**: Each pen costs 3 lei.
+
+2. **Determine the number of pens**: There are 7 pens in total.
+
+3. **Calculate the total cost**: To find the total cost, multiply the price per pen by the number of pens.
+   \[
+   \text{Total Cost} = \text{Price per Pen}",partly correct
+"If all cats are animals and Tom is a cat, what is Tom?",rtn_w8_g128,"Based on the given information that ""all cats are animals,"" it follows logically that if Tom is a cat, then Tom must be an animal. Therefore, Tom is an animal.",correct
+Summarize in two sentences why the sky is blue.,rtn_w8_g128,"The sky appears blue because it reflects sunlight and scatters other colors of light from the Earth's surface. This phenomenon is known as Rayleigh scattering, which occurs when particles in the atmosphere scatter light at different angles based on their size and shape. The angle of scattering depends on the wavelength of the incoming light, leading to the characteristic color of the sky.",partly correct
+Care este capitala României și pe ce râu se află?,rtn_w8_g128,"Capitala de la România este Bucharest. Aceasta este cel mai importanta oraș din România, iar râul care se află într-o parte specială a capitalii este Râul Sâmbătului.
+
+Râul Sâmbătului este un râul de 12 km lung și 3 km breu, care se află într-o zona de la nord-est al capitalului. Este o region",partly correct
+What is the capital of Australia?,rtn_w4_g128,"Australia's capital is Canberra.
+
+Canberra was established as the federal capital in 1927 and has since been known as the capital of Australia. The name ""Canberra"" comes from the Aboriginal language of the area, which means ""place of the land.""
+
+The city also includes the Australian Institute of Bioinformatics (AIBI), which is an important research institution that plays a significant role in the country's scientific and technological development.",partly correct
+A shop sells pens at 3 lei each. How much do 7 pens cost? Explain.,rtn_w4_g128,"To determine the cost of 7 pens when each pen is sold for 3 lei, we need to follow these steps:
+
+1. Identify the price per pen and the number of pens.
+   - Each pen costs 3 lei.
+   - We want to find out how many pens are in total (which is represented by the unknown variable \( x \).
+
+2. Set up the equation based on the given information.
+   - The total cost for \( x \) pens should be equal to the",wrong
+"If all cats are animals and Tom is a cat, what is Tom?",rtn_w4_g128,"Based on the information provided in the question, we can deduce that ""all"" cats are animals. Since Tom is specifically mentioned as being a cat, it follows logically that Tom must be an animal.
+
+Therefore, Tom is an **animal**.",correct
+Summarize in two sentences why the sky is blue.,rtn_w4_g128,"The sky appears blue because it reflects sunlight directly into our eyes, causing us to perceive the world through a clear, transparent surface that bounces back the light we see as blue.",wrong
+Care este capitala României și pe ce râu se află?,rtn_w4_g128,"Îmi pare rău, dar nu am fericit nimic sau nimeniul lui România. Nu am fost creat de un person alte, fără a fi întotdeauna înainte de la ziuri. Am fost creați de tehnologii și programare, fără a fi îngrijorați pentru existența actuală a României sau a Rălesiului. În timpul acest",wrong
+What is the capital of Australia?,bnb_int8,The capital of Australia is Canberra.,correct
+A shop sells pens at 3 lei each. How much do 7 pens cost? Explain.,bnb_int8,"To determine the total cost of 7 pens when each pen costs 3 lei, you can follow these steps:
+
+1. **Identify the price per pen**: Each pen costs 3 lei.
+2. **Determine the number of pens**: There are 7 pens.
+3. **Calculate the total cost**: Multiply the price per pen by the number of pens.
+
+\[ \text{Total Cost} = \text{Price per Pen} \times \text{Number of Pens} \",partly correct
+"If all cats are animals and Tom is a cat, what is Tom?",bnb_int8,"Based on the given information that ""all cats are animals,"" we can conclude that Tom, being a cat, must also be an animal. Therefore, Tom is an animal.",correct
+Summarize in two sentences why the sky is blue.,bnb_int8,The sky appears blue because it reflects sunlight and scatters other colors of light from the Earth's surface. This scattering causes the blue color to appear as we see it on our eyes.,partly correct
+Care este capitala României și pe ce râu se află?,bnb_int8,"Capitala de la România este Bucharest, iar râul care se află într-o parte specifică din capitalul este Râul Sâmbulești.
+
+Râul Sâmbulești este un râul important din capitalul de România, care începe la 10 de joi și termină la 23 de luna de iunie. Este un râul de 45 km de lung",partly correct
+What is the capital of Australia?,bnb_nf4,"The capital of Australia is Canberra. It is located in the northern part of the country and serves as the seat of government for the Australian Government. Canberra is known for its modern architecture, vibrant culture, and international reputation as a hub for diplomacy and global affairs.",partly correct
+A shop sells pens at 3 lei each. How much do 7 pens cost? Explain.,bnb_nf4,"To calculate the total cost of 7 pens at 3 lei each, you can follow these steps:
+
+1. **Determine the price per pen:** Since each pen costs 3 lei, we need to know how many pens there are or what the quantity is.
+
+2. **Calculate the total cost for 7 pens:** If you don't have the exact number of pens, you'll need to multiply the price per pen (3 lei) by the quantity (7).
+
+   For example:",wrong
+"If all cats are animals and Tom is a cat, what is Tom?",bnb_nf4,"Based on the information provided in the statement ""All cats are animals"" and that Tom is a cat, we can conclude that Tom is an animal. Therefore, Tom is an animal.",correct
+Summarize in two sentences why the sky is blue.,bnb_nf4,"The sky appears to be blue because of the scattering of sunlight as it passes through Earth's atmosphere. This phenomenon is caused by the presence of gases such as nitrogen and oxygen in the air that absorb and scatter light, creating the characteristic color we see when looking up at the sky.",correct
+Care este capitala României și pe ce râu se află?,bnb_nf4,"Rapelele de la România sunt mari, în general, în ședințe de cărora se întreabă. Acestea sunt o parte importante ale sistemului de control social și economic al României.
+
+Pe râuul de la România există cântarii și grupuri de cărori care început să fie capaturilor pentru a face salele. În general, acestea sunt cele mai pu",wrong
