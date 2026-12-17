@@ -1,0 +1,234 @@
+\pdfoutput=1
+\documentclass[11pt]{article}
+
+% Final version: no [review] option, so the author names are shown.
+\usepackage{acl}
+
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{amsmath}
+
+\title{How Much Does Quantization Cost a Small Language Model?\\
+A Preliminary Study on Qwen2.5-0.5B-Instruct}
+
+\author{Hangu Calin \And
+  Fintaneanu Razvan \AND
+  Spoiala Cristian \And
+  Ungureanu Sergiu}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Quantization makes language models smaller by storing their weights with fewer bits. Most studies test it on very large models, so we wanted to see what happens to a small one. We took Qwen2.5-0.5B-Instruct and compared the original FP16 model with 8-bit and 4-bit versions: our own simple rounding (RTN) and two formats from the bitsandbytes library. We measured perplexity on WikiText-2, compared the predictions with the original model, and asked every version a few questions. At 8 bits we saw almost no difference. At 4 bits perplexity went up by 11--20\% and the answers got noticeably worse.
+\end{abstract}
+
+\section{Introduction}
+\label{section:intro}
+
+\paragraph{Problem.} Large language models need a lot of memory because each weight is usually stored in 16 bits. Quantization stores the weights with fewer bits, for example 8 or 4, so the model takes less space. The question is how much quality is lost. We want to find this out for a \emph{small} model, Qwen2.5-Instruct \citep{qwen2.5}: the 0.5B version for now and the 1.5B version later.
+
+\paragraph{Why this project.} Quantization is what lets people run language models on normal laptops or on free GPUs, like the one we use on Google Colab. Most papers test it on big models, but small models are the ones students can actually run. Some papers also suggest that small models suffer more from quantization \citep{kurtic2025}, so we wanted to check this ourselves.
+
+\paragraph{Related work.}
+\citet{dettmers2022} showed with LLM.int8() that large models can run in 8 bits without losing quality, as long as a few unusually large values are kept in 16 bits. \citet{dettmers2023} introduced NF4, a 4-bit format designed around the way neural network weights are usually distributed. GPTQ \citep{frantar2023} rounds the weights step by step and, after each step, adjusts the remaining weights to correct the error, using a small sample of text. It works much better than simple rounding, especially at 3 and 4 bits. AWQ \citep{lin2024} takes a different approach: it finds the few weights that matter most and protects them. Finally, \citet{kurtic2025} compared many quantization methods on a very large scale and found that 8-bit models keep almost all of their quality, while 4-bit models lose only a little. However, the smallest models they tested lost noticeably more, and this is the part our project looks at.
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \setlength\itemsep{0pt}
+  \item \textbf{Hangu Calin:} the code repository and its layout; the data notebook (EDA, plots and validation checks for the three datasets); the dataset descriptions and the choice of metrics; checked the qualitative marks; summary of \citet{kurtic2025}.
+  \item \textbf{Fintaneanu Razvan:} the evaluation notebook (our RTN, the metrics, the bitsandbytes versions and loading GPTQ and AWQ); the results table and chart; summary of \citet{frantar2023}.
+  \item \textbf{Spoiala Cristian:} the qualitative test notebook, the five prompts and the marking of the answers; summaries of \citet{dettmers2022} and \citet{dettmers2023}.
+  \item \textbf{Ungureanu Sergiu:} the project plan and the bottleneck analysis; assembling the report and the presentation; summary of \citet{lin2024}.
+\end{itemize}
+
+\paragraph{What we did not fully understand.}
+We understand the main idea of GPTQ, but not all of the math behind it, especially how the error correction is computed efficiently. For AWQ, we are not yet sure how it decides which weights are the important ones.
+
+\section{Approach}
+\label{section:approach}
+
+\paragraph{Code.} All code, results and plots are in our repository: \url{https://github.com/HanguCalin/quantization-project}. It has three notebooks: \texttt{01\_data}, \texttt{02\_evaluation} and \texttt{03\_qualitative}. Each one runs top to bottom on a fresh Google Colab runtime.
+
+\paragraph{Tools and hardware.} We used Python with PyTorch, the Hugging Face libraries \texttt{transformers} and \texttt{datasets}, \texttt{bitsandbytes} for the 8-bit and 4-bit formats, and pandas and matplotlib for tables and plots. Everything runs on the free T4 GPU on Google Colab. The GPTQ and AWQ models need another library, \texttt{gptqmodel}, which requires a newer version of PyTorch, so we load them in a separate Colab session.
+
+\paragraph{Model.} Qwen2.5-0.5B-Instruct is a small transformer model. We quantize the linear layers inside its transformer blocks and leave the embeddings and the output layer unchanged, as GPTQ and AWQ also do. The model is published in BF16, but the T4 does not support it, so we run it in FP16. To check that this is safe, we also ran it in FP32 and got the same perplexity.
+
+\subsection{Data}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{llrl}
+\toprule
+\textbf{Dataset} & \textbf{Split} & \textbf{Size} & \textbf{Use} \\
+\midrule
+WikiText-2 (raw) & test & 4,358 rows & perplexity \\
+ARC-Easy & test & 2,376 & accuracy \\
+PIQA & validation & 1,838 & accuracy \\
+\bottomrule
+\end{tabular}
+\caption{Datasets. ARC-Easy and PIQA accuracy will be measured after this report.}
+\label{tab:data}
+\end{table}
+
+We use three datasets (Table~\ref{tab:data}). WikiText-2 \citep{merity2017} is a set of good-quality Wikipedia articles, which we use to compute perplexity. ARC-Easy \citep{clark2018} has school science questions with several choices, and PIQA \citep{bisk2020} asks which of two solutions is the right way to do an everyday task. For PIQA we use the validation split, because the answers for the test split are not public.
+
+Before using the data, we added some checks to our data notebook: the number of rows is correct, there are no empty or duplicate questions, and the correct answers are spread evenly across the choices. All the checks passed.
+
+\subsection{Quantized versions}
+
+\paragraph{Our RTN.} For each weight matrix, we split every row into groups of 128 weights. In each group we take the smallest value $m$ and the largest value $M$, spread $2^b$ levels between them (for $b$ bits) and round every weight to the closest level:
+\begin{align*}
+s &= \frac{M - m}{2^b - 1}, \qquad z = \operatorname{round}(-m/s),\\
+q &= \operatorname{clamp}\big(\operatorname{round}(w/s) + z,\ 0,\ 2^b - 1\big),\\
+\hat{w} &= (q - z)\, s .
+\end{align*}
+The rounded weights are then stored back in FP16. This only simulates quantization: it shows how much quality is lost, but not how much memory is saved.
+
+\paragraph{bitsandbytes.} The bitsandbytes library quantizes the model to INT8 (LLM.int8()) or NF4 while loading it, so these versions really use less memory.
+
+\paragraph{GPTQ and AWQ.} We use the 4-bit GPTQ and AWQ versions that Qwen published. We managed to load them and they answer correctly, but we have not evaluated them yet.
+
+\subsection{Metrics}
+
+We evaluate every version on the same WikiText-2 text, split into pieces of 2048 tokens. \textbf{Perplexity} shows how well the model predicts the next token of the text; lower is better. \textbf{KL divergence} shows how much the quantized model's predictions differ from those of the FP16 model. \textbf{Top-1 agreement} is how often both models pick the same most likely next token. The last two compare each version directly with FP16, so they can show differences that perplexity alone misses \citep{kurtic2025}.
+
+\paragraph{Implementation details.} The model's vocabulary is very large, so to save memory we compute the probabilities in smaller chunks.
+
+\paragraph{Processing time.} The data notebook runs in a few minutes and does not need a GPU. Evaluating all the versions took about half an hour on the T4. Loading GPTQ and AWQ for the first time takes a few extra minutes, because the library has to compile some code first.
+
+\subsection{Results}
+
+\begin{table}[t]
+\centering
+\small
+\setlength\tabcolsep{4pt}
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Version} & \textbf{Bits} & \textbf{PPL} & \textbf{$\Delta$} & \textbf{KLD} & \textbf{Top-1} \\
+\midrule
+FP32 (check) & 32 & 14.24 & +0.0\% & -- & -- \\
+FP16 (ref.) & 16 & 14.24 & -- & -- & -- \\
+RTN g128 & 8 & 14.23 & $-$0.1\% & 0.0008 & 98.4\% \\
+INT8 (bnb) & 8 & 14.28 & +0.3\% & 0.0078 & 95.1\% \\
+NF4 (bnb) & 4 & 15.77 & +10.8\% & 0.130 & 81.5\% \\
+RTN g128 & 4 & 17.05 & +19.7\% & 0.208 & 76.7\% \\
+\bottomrule
+\end{tabular}
+\caption{Results on WikiText-2. $\Delta$: change in perplexity compared to FP16. KLD: how different the predictions are from FP16. Top-1: how often the top prediction matches FP16.}
+\label{tab:results}
+\end{table}
+
+Table~\ref{tab:results} shows the results. \textbf{At 8 bits there is almost no difference:} both 8-bit versions have practically the same perplexity as FP16, and our RTN is even slightly closer to FP16 than LLM.int8(). \textbf{At 4 bits the loss is clear:} perplexity goes up by about 11\% with NF4 and 20\% with our RTN, and the quantized model picks a different next token than FP16 about one time in five. NF4 does better than our RTN, but the two do not group the weights in the same way, so the comparison is not completely fair.
+
+\paragraph{Qualitative test.} We asked each version the same five questions: a simple fact, a small math problem, a logic question, a short explanation and a question in Romanian. The model always picked its most likely answer, and each answer was limited to 100 tokens. One of us marked the answers and another one checked the marks (Table~\ref{tab:qual}).
+
+\begin{table}[t]
+\centering
+\small
+\setlength\tabcolsep{4pt}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Question} & \textbf{FP16} & \textbf{RTN8} & \textbf{INT8} & \textbf{NF4} & \textbf{RTN4} \\
+\midrule
+Australia & C & C & C & P & P \\
+7 pens & P & P & P & W & W \\
+Logic & C & C & C & C & C \\
+Sky is blue & P & P & P & C & W \\
+Romania (RO) & P & P & P & W & W \\
+\midrule
+C / W & 2 / 0 & 2 / 0 & 2 / 0 & 2 / 2 & 1 / 3 \\
+\bottomrule
+\end{tabular}
+\caption{Qualitative test. C: correct, P: partly correct, W: wrong. RO: asked in Romanian.}
+\label{tab:qual}
+\end{table}
+
+The 8-bit versions got the same marks as FP16 and often gave almost the same answers. At 4 bits the math answer was wrong and the Romanian answer stopped making sense. Even the FP16 model was not perfect: it named the capital of Romania correctly but invented the river, and its math answer was cut off by the token limit. So the 0.5B model is already quite weak, and 4 bits make it clearly worse.
+
+\section{Limitations}
+\label{section:limitations}
+
+\begin{itemize}
+  \setlength\itemsep{0pt}
+  \item \textbf{One small model so far.} All results are for the 0.5B model. We cannot yet say how much of the 4-bit loss is caused by the model's size.
+  \item \textbf{No valid cost numbers yet.} Our RTN only simulates quantization, so it saves no memory. For bitsandbytes, the memory we measured also includes the FP16 model, which was loaded at the same time, so those numbers are not correct. We have not measured speed yet.
+  \item \textbf{Libraries.} GPTQ and AWQ need a separate setup, and the main AWQ library is no longer maintained.
+  \item \textbf{Possible contamination.} Qwen was probably trained on Wikipedia, so we look at the change compared to FP16, not at the perplexity values themselves.
+  \item \textbf{No error bars yet.} We report single runs without confidence intervals.
+\end{itemize}
+
+\section{Conclusions and Future Work}
+\label{section:conclusions}
+
+For a 0.5B model, 8-bit quantization costs almost nothing, while 4 bits make the model noticeably worse. This matches what \citet{kurtic2025} found for small models.
+
+Looking back, we should have checked the data types and the memory measurements from the start, because fixing them later meant running everything again. Getting GPTQ and AWQ to load also took longer than computing the metrics. We learned that ``4-bit'' can mean many different things, and the details change the results.
+
+Next we plan to:
+\begin{itemize}
+  \setlength\itemsep{0pt}
+  \item repeat everything on the 1.5B model;
+  \item evaluate GPTQ and AWQ in the same way;
+  \item measure accuracy on ARC-Easy and PIQA;
+  \item measure file size, memory and speed;
+  \item try our RTN with more bit widths (from 8 down to 2) and different group sizes;
+  \item make the qualitative test bigger: five questions show the problem, but they are too few to measure it;
+  \item add error bars to our results.
+\end{itemize}
+
+\begin{thebibliography}{9}
+
+\bibitem[{Bisk et~al.(2020)}]{bisk2020}
+Yonatan Bisk, Rowan Zellers, Ronan Le~Bras, Jianfeng Gao, and Yejin Choi. 2020.
+\newblock PIQA: Reasoning about physical commonsense in natural language.
+\newblock In \emph{Proceedings of AAAI}.
+
+\bibitem[{Clark et~al.(2018)}]{clark2018}
+Peter Clark, Isaac Cowhey, Oren Etzioni, Tushar Khot, Ashish Sabharwal, Carissa Schoenick, and Oyvind Tafjord. 2018.
+\newblock Think you have solved question answering? Try ARC, the AI2 reasoning challenge.
+\newblock \emph{arXiv:1803.05457}.
+
+\bibitem[{Dettmers et~al.(2022)}]{dettmers2022}
+Tim Dettmers, Mike Lewis, Younes Belkada, and Luke Zettlemoyer. 2022.
+\newblock LLM.int8(): 8-bit matrix multiplication for transformers at scale.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}.
+
+\bibitem[{Dettmers et~al.(2023)}]{dettmers2023}
+Tim Dettmers, Artidoro Pagnoni, Ari Holtzman, and Luke Zettlemoyer. 2023.
+\newblock QLoRA: Efficient finetuning of quantized LLMs.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}.
+
+\bibitem[{Frantar et~al.(2023)}]{frantar2023}
+Elias Frantar, Saleh Ashkboos, Torsten Hoefler, and Dan Alistarh. 2023.
+\newblock GPTQ: Accurate post-training quantization for generative pre-trained transformers.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}.
+
+\bibitem[{Kurtic et~al.(2025)}]{kurtic2025}
+Eldar Kurtic, Alexandre Marques, Shubhra Pandit, Mark Kurtz, and Dan Alistarh. 2025.
+\newblock ``Give me BF16 or give me death''? Accuracy-performance trade-offs in LLM quantization.
+\newblock In \emph{Proceedings of ACL}.
+
+\bibitem[{Lin et~al.(2024)}]{lin2024}
+Ji Lin, Jiaming Tang, Haotian Tang, Shang Yang, Wei-Ming Chen, Wei-Chen Wang, Guangxuan Xiao, Xingyu Dang, Chuang Gan, and Song Han. 2024.
+\newblock AWQ: Activation-aware weight quantization for on-device LLM compression and acceleration.
+\newblock In \emph{Proceedings of Machine Learning and Systems (MLSys)}.
+
+\bibitem[{Merity et~al.(2017)}]{merity2017}
+Stephen Merity, Caiming Xiong, James Bradbury, and Richard Socher. 2017.
+\newblock Pointer sentinel mixture models.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}.
+
+\bibitem[{Qwen Team(2024)}]{qwen2.5}
+Qwen Team. 2024.
+\newblock Qwen2.5 technical report.
+\newblock \emph{arXiv:2412.15115}.
+
+\end{thebibliography}
+
+\end{document}
