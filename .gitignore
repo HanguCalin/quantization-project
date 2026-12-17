@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Model weights, datasets and caches: notebooks download these
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.gguf
+*.json.gz
+qwen25_tokenizer.json
+hf_cache/
+data/
+downloads/
+eda_out.json
+
+# Secrets
+.env
+*token*.txt
+
+# OS and editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
