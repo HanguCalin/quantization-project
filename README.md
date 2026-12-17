@@ -55,28 +55,6 @@ Two things to know:
 
 8-bit is practically lossless; 4-bit costs 11–20% perplexity. GPU memory is left out until it is measured with each model loaded alone.
 
-## How we work
-
-1. Work on a branch named after the task, never directly on `main`:
-
-   | Branch | Work | Owner |
-   |---|---|---|
-   | `feature/data-exploration` | `01_data.ipynb` and the data plots | Calin |
-   | `feature/evaluation` | `02_evaluation.ipynb`, `results.csv`, perplexity chart | Razvan |
-   | `feature/qualitative-test` | `03_qualitative.ipynb`, `qualitative.csv` | Cristi |
-   | `feature/slides` | `slides/deck.pdf` | Sergiu |
-
-   ```
-   git checkout -b feature/<task>     # first time
-   git checkout feature/<task>        # after that
-   ```
-   Slide notes (`slides/<your-name>.md`) go on the branch of your task.
-2. Notebooks made in Colab: File → Save a copy in GitHub (pick your task's branch), or download the `.ipynb` and commit it. **Save with outputs**, so the plots show on GitHub.
-3. Plots (`.png`) and tables (`.csv`) go in `results/`. Slide notes go in `slides/<your-name>.md`.
-4. Push and open a pull request into `main`. Razvan merges.
-
-Don't commit model weights, datasets or Hugging Face tokens: notebooks download what they need.
-
 ## Papers
 
 - Kurtic et al., ["Give Me BF16 or Give Me Death"?](https://arxiv.org/abs/2411.02355), ACL 2025
