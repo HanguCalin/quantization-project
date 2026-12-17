@@ -1,0 +1,4 @@
+dataset,split,examples,mean tokens,median tokens,max tokens,total tokens
+WikiText-2 (non-empty lines),test,2891,103.4,86.0,563,298938
+ARC-Easy (question + choices),test,2376,40.7,36.0,179,96638
+PIQA (goal + 2 solutions),validation,1838,53.9,40.0,472,99056
